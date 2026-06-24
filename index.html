@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="studio-image/studio-image.css?v=4">
 <link rel="stylesheet" href="studio-video/studio-video.css?v=4">
 <link rel="stylesheet" href="studio-audio/studio-audio.css?v=1">
+<link rel="stylesheet" href="campaigns/campaigns.css?v=6">
 <style>
 /* Reset & tokens */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -199,7 +200,10 @@ a { text-decoration: none; color: inherit; }
 .eng-type-tag { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.45; min-height: 52px; }
 .eng-type-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
 .eng-type-cta { font-size: 13px; font-weight: 600; color: var(--studio-accent); }
-@media (max-width: 860px) { .eng-types, .eng-strat-grid { grid-template-columns: repeat(2, 1fr); } }
+.eng-group-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-align: center; margin-bottom: 14px; }
+.eng-coord { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (max-width: 860px) { .eng-types, .eng-strat-grid, .eng-coord { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .eng-coord { grid-template-columns: 1fr; } }
 
 /* ===== Studio Create / Library tabs ===== */
 .studio-tabbar { display: flex; align-items: center; gap: 16px; margin: 0 0 22px; }
@@ -255,6 +259,7 @@ function nav(screen) {
 var STUDIO_NAV = [
   { group: 'Workspace' },
   { id: 'engine',                icon: '&#9889;', label: 'Content Engine' },
+  { id: 'campaigns',             icon: '&#128450;', label: 'Campaigns & Series' },
 ];
 
 function renderSidebar() {
@@ -268,7 +273,10 @@ function renderSidebar() {
       html += '<div class="sidebar-group-label">' + item.group + '</div>';
     } else {
       var onStudio = appState.screen.indexOf('studio-') === 0;
-      var active = (appState.screen === item.id || (item.id === 'engine' && onStudio)) ? ' active' : '';
+      var onCampaigns = appState.screen === 'campaigns' || appState.screen === 'series-detail' || appState.screen === 'campaign-detail';
+      var active = (appState.screen === item.id
+        || (item.id === 'engine' && onStudio)
+        || (item.id === 'campaigns' && onCampaigns)) ? ' active' : '';
       var badge = item.badge ? '<span class="sidebar-badge">' + item.badge + '</span>' : '';
       html += '<div class="sidebar-item' + active + '" onclick="nav(\'' + item.id + '\')">'
             + '<span class="icon">' + item.icon + '</span>'
@@ -280,7 +288,7 @@ function renderSidebar() {
 }
 
 /* ===================== CONTENT ROUTER ===================== */
-var STUDIO_SCREEN_IDS = ['engine', 'studio-text', 'studio-image', 'studio-video', 'studio-audio'];
+var STUDIO_SCREEN_IDS = ['engine', 'campaigns', 'series-detail', 'campaign-detail', 'studio-text', 'studio-image', 'studio-video', 'studio-audio'];
 
 function renderContent() {
   var el = document.getElementById('content');
@@ -288,6 +296,9 @@ function renderContent() {
   var html;
   switch (s) {
     case 'engine': html = screenEngine(); break;
+    case 'campaigns': html = screenCampaignsHome(); break;
+    case 'series-detail': html = screenSeriesDetail(); break;
+    case 'campaign-detail': html = screenCampaignDetail(); break;
     case 'studio-image': html = screenStudioImage(); break;
     case 'studio-video': html = screenStudioVideo(); break;
     case 'studio-audio': html = screenStudioAudio(); break;
@@ -317,7 +328,9 @@ var ENGINE_STRATEGY = {
   ]
 };
 
-function screenEngine() {
+/* Shared "Your strategy" panel — used by both the Content Engine and the
+   Campaigns & Series hub so they have the identical strategy-first structure. */
+function engStrategyPanel() {
   var strat = ENGINE_STRATEGY.cards.map(function (c) {
     return '<div class="eng-strat-card">'
       + '<div class="eng-strat-head"><span class="eng-strat-ic">' + c.icon + '</span><span class="eng-strat-label">' + c.label + '</span></div>'
@@ -325,6 +338,14 @@ function screenEngine() {
       + '<div class="eng-strat-body">' + c.body + '</div>'
       + '</div>';
   }).join('');
+  return '<div class="eng-strategy">'
+    + '<div class="eng-strat-bar"><span class="eng-strat-barlabel">◷ Your strategy · ' + ENGINE_STRATEGY.brand + '</span>'
+    + '<span class="eng-strat-edit" title="Inherited from your Strategy module">Edit strategy</span></div>'
+    + '<div class="eng-strat-grid">' + strat + '</div>'
+    + '</div>';
+}
+
+function screenEngine() {
   var types = HOME_STUDIOS.map(function (s) {
     return '<div class="eng-type-card" style="--studio-accent:' + s.accent + '" onclick="homeCreate(\'' + s.key + '\')">'
       + '<div class="eng-type-icon">' + s.icon + '</div>'
@@ -338,16 +359,29 @@ function screenEngine() {
     + '<div class="eng-head">'
     + '<div class="home-eyebrow">Content Engine</div>'
     + '<h1 class="home-title">Let\'s make something that lands.</h1>'
-    + '<p class="home-sub">Your strategy is already loaded. Pick a format and Clarity takes you straight to go-to-market — no re-entering personas or research.</p>'
+    + '<p class="home-sub">Your strategy is already loaded. Pick a format for a single piece, or plan a coordinated set from Campaigns &amp; Series.</p>'
     + '</div>'
-    + '<div class="eng-strategy">'
-    + '<div class="eng-strat-bar"><span class="eng-strat-barlabel">◷ Your strategy · ' + ENGINE_STRATEGY.brand + '</span>'
-    + '<span class="eng-strat-edit" title="Inherited from your Strategy module">Edit strategy</span></div>'
-    + '<div class="eng-strat-grid">' + strat + '</div>'
-    + '</div>'
+    + engStrategyPanel()
     + '<div class="eng-types-head">What do you want to create?</div>'
     + '<div class="eng-types">' + types + '</div>'
     + '</div></div>';
+}
+
+/* Series + Campaign are first-class choices in the SAME selector as the formats —
+   one front door for starting anything. The list screen is for monitoring, not starting. */
+function engCoordinatedCards() {
+  var sets = [
+    { name: 'Series', icon: '&#129513;', accent: '#818cf8', tag: 'One idea, told across a coordinated set of posts — Maker scaffolds every piece in your voice.', cta: 'Build a series', fn: 'csNewSeries' },
+    { name: 'Campaign', icon: '&#128450;&#65039;', accent: '#c084fc', tag: 'A goal over a time window, wrapping several series and tracked to a KPI.', cta: 'Start a campaign', fn: 'csNewCampaign' }
+  ];
+  return sets.map(function (s) {
+    return '<div class="eng-type-card" style="--studio-accent:' + s.accent + '" onclick="' + s.fn + '()">'
+      + '<div class="eng-type-icon">' + s.icon + '</div>'
+      + '<div class="eng-type-name">' + s.name + '</div>'
+      + '<div class="eng-type-tag">' + s.tag + '</div>'
+      + '<div class="eng-type-foot"><span class="eng-type-cta">' + s.cta + ' →</span></div>'
+      + '</div>';
+  }).join('');
 }
 
 function homeCreate(key) {
@@ -422,7 +456,8 @@ window.addEventListener('load', init);
 <script src="studio-image/studio-image.js?v=6"></script>
 <script src="studio-video/studio-video.js?v=5"></script>
 <script src="studio-audio/studio-audio.js?v=2"></script>
-<script>StudioText.init(appState); StudioImage.init(appState); StudioVideo.init(appState); StudioAudio.init(appState);</script>
+<script src="campaigns/campaigns.js?v=7"></script>
+<script>StudioText.init(appState); StudioImage.init(appState); StudioVideo.init(appState); StudioAudio.init(appState); Campaigns.init(appState);</script>
 
 <!-- Clarity Content Studio — Text, Image, Video, Audio -->
 
